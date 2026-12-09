@@ -104,17 +104,18 @@ if [ -n "$TARGET_ARCH" ] && [ "$TARGET_ARCH" != "native" ]; then
             exit 1
         fi
 
-        # Rustターゲットの確認
-        if ! rustup target list --installed | grep -q "$TARGET_TRIPLE"; then
-             echo "警告: Rustターゲット '$TARGET_TRIPLE' がインストールされていない可能性があります。"
-             echo "実行してみてください: rustup target add $TARGET_TRIPLE"
-             # 続行する（すでにあるかもしれないので）
+        # Rust ターゲットがなければビルド前に止める。
+        if ! rustup target list --installed | grep -Fxq "$TARGET_TRIPLE"; then
+            echo "エラー: Rust ターゲット '$TARGET_TRIPLE' が見つかりません。" >&2
+            echo "実行してください: rustup target add $TARGET_TRIPLE" >&2
+            exit 1
         fi
 
-        # リンカーを環境変数で指定
         export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="$LINKER"
-        BUILD_CMD="cargo build --release --target $TARGET_TRIPLE"
-        
+        export CC_aarch64_unknown_linux_gnu="$LINKER"
+        export AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar
+        BUILD_CMD="cargo build --locked --release --target $TARGET_TRIPLE"
+
         # クロスコンパイル時のバイナリパス
         BINARY_PATH="${PROJECT_ROOT}/rust/mouse_proxy_rs/target/$TARGET_TRIPLE/release/mouse_proxy_rs"
     else
