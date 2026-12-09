@@ -16,6 +16,8 @@ source $HOME/.cargo/env
 
 ### クロスコンパイル環境（オプション）
 
+配布先の Raspberry Pi OS で動かすには、同じ Debian リリースのクロスコンパイラを使用してください。arm64 の配布バイナリは glibc に動的リンクします。
+
 開発マシンからRaspberry Pi用にビルドする場合:
 
 ```bash
@@ -67,7 +69,7 @@ cargo build --release
 
 # クロスコンパイル（aarch64）
 CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
-  cargo build --release --target aarch64-unknown-linux-gnu
+  cargo build --locked --release --target aarch64-unknown-linux-gnu
 ```
 
 バイナリは以下に生成されます:
