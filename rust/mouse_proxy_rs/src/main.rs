@@ -41,7 +41,7 @@ struct Args {
     /// マウスイベントを読み取るソースデバイス
     #[arg(required = true)]
     input_device: String,
-    
+
     /// 出力デバイスのパス（例: /dev/hidg1）
     /// HIDレポートを書き込むガジェットデバイス
     #[arg(required = true)]
@@ -52,7 +52,7 @@ struct Args {
 // 定数定義
 // =============================================================================
 /// HIDレポートのサイズ（バイト）
-/// 
+///
 /// レポート構造:
 /// - 1バイト: ボタン状態
 /// - 2バイト: X軸移動量
@@ -121,29 +121,30 @@ impl MouseState {
     /// ```
     fn to_report(&self) -> [u8; REPORT_SIZE] {
         // すべてのボタン状態をOR演算で結合
-        let buttons = self.btn_left | self.btn_right | self.btn_middle | self.btn_side | self.btn_extra;
-        
+        let buttons =
+            self.btn_left | self.btn_right | self.btn_middle | self.btn_side | self.btn_extra;
+
         // レポート配列を初期化
         let mut report = [0u8; REPORT_SIZE];
-        
+
         // ボタン状態をセット
         report[0] = buttons;
-        
+
         // 移動量とスクロール量をリトルエンディアンバイト配列に変換
         let x = self.move_x.to_le_bytes();
         let y = self.move_y.to_le_bytes();
         let w = self.scroll_y.to_le_bytes();
-        
+
         // X軸移動量（2バイト）
-        report[1] = x[0]; 
+        report[1] = x[0];
         report[2] = x[1];
         // Y軸移動量（2バイト）
-        report[3] = y[0]; 
+        report[3] = y[0];
         report[4] = y[1];
         // ホイールスクロール量（2バイト）
-        report[5] = w[0]; 
+        report[5] = w[0];
         report[6] = w[1];
-        
+
         report
     }
 
@@ -182,8 +183,11 @@ async fn run_proxy(device_path: &str, output_path: &str) -> Result<()> {
     // 入力デバイスをオープン
     let device = Device::open(device_path).context("Failed to open input device")?;
     let name = device.name().unwrap_or("Unknown");
-    
-    info!("Starting MouseProxy for {} ({}) -> {}", name, device_path, output_path);
+
+    info!(
+        "Starting MouseProxy for {} ({}) -> {}",
+        name, device_path, output_path
+    );
 
     // 出力デバイス（HIDガジェット）をオープン
     // 読み書き両方のモードで開く必要がある
@@ -195,7 +199,7 @@ async fn run_proxy(device_path: &str, output_path: &str) -> Result<()> {
 
     // マウス状態を初期化
     let mut state = MouseState::new();
-    
+
     // 入力デバイスを非同期イベントストリームに変換
     let mut input_stream = device.into_event_stream()?;
 
@@ -228,7 +232,7 @@ async fn run_proxy(device_path: &str, output_path: &str) -> Result<()> {
                             KeyCode::BTN_MIDDLE => state.btn_middle = if is_press { 4 } else { 0 },
                             KeyCode::BTN_SIDE => state.btn_side = if is_press { 8 } else { 0 },
                             KeyCode::BTN_EXTRA => state.btn_extra = if is_press { 16 } else { 0 },
-                            _ => {}  // その他のキーイベントは無視
+                            _ => {} // その他のキーイベントは無視
                         }
                     }
                     // === 相対軸イベント（移動、スクロール） ===
@@ -240,7 +244,7 @@ async fn run_proxy(device_path: &str, output_path: &str) -> Result<()> {
                             RelativeAxisCode::REL_Y => state.move_y = value as i16,
                             // ホイールスクロール（正: 上, 負: 下）
                             RelativeAxisCode::REL_WHEEL => state.scroll_y = value as i16,
-                            _ => {}  // その他の軸は無視（水平スクロールなど）
+                            _ => {} // その他の軸は無視（水平スクロールなど）
                         }
                     }
                     // === 同期イベント ===
@@ -249,17 +253,17 @@ async fn run_proxy(device_path: &str, output_path: &str) -> Result<()> {
                     EventSummary::Synchronization(..) => {
                         // 現在の状態からレポートを生成
                         let report = state.to_report();
-                        
+
                         // HIDガジェットデバイスにレポートを書き込み
                         if let Err(e) = output_file.write_all(&report) {
                             error!("Failed to write report: {}", e);
-                            break;  // 書き込みエラーでループを終了
+                            break; // 書き込みエラーでループを終了
                         }
-                        
+
                         // 相対移動量をリセット（次のイベントバッチに備える）
                         state.reset_rel();
                     }
-                    _ => {}  // その他のイベントは無視
+                    _ => {} // その他のイベントは無視
                 }
             }
             Err(e) => {
@@ -283,7 +287,7 @@ async fn run_proxy(device_path: &str, output_path: &str) -> Result<()> {
 async fn main() -> Result<()> {
     // 環境変数からログレベルを設定（RUST_LOG環境変数を使用）
     env_logger::init();
-    
+
     // コマンドライン引数をパース
     let args = Args::parse();
 
