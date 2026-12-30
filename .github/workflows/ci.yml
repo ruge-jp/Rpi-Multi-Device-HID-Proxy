@@ -24,6 +24,10 @@ jobs:
           else
             echo "project=rust/mouse_proxy_rs" >> "$GITHUB_ENV"
           fi
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ env.project }}
+          cache-bin: "false"
       - run: cargo fmt --all --check
         working-directory: ${{ env.project }}
         if: ${{ !cancelled() }}
